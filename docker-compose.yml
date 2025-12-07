@@ -1,0 +1,54 @@
+version: "3.8"
+
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: bitaksi-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - bitaksi-network
+
+  driver-service:
+    build:
+      context: .
+      dockerfile: driver-service.Dockerfile
+    container_name: bitaksi-driver-service
+    ports:
+      - "3001:3001"
+    environment:
+      MONGO_URI: mongodb://admin:admin@mongodb:27017/?authSource=admin
+      PORT: 3001
+      APP_ENV: production
+    depends_on:
+      - mongodb
+    networks:
+      - bitaksi-network
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway.Dockerfile
+    container_name: bitaksi-api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      DRIVER_SERVICE_URL: http://driver-service:3001
+      APP_ENV: production
+    depends_on:
+      - driver-service
+    networks:
+      - bitaksi-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  bitaksi-network:
+    driver: bridge

@@ -1,0 +1,380 @@
+openapi: 3.0.0
+info:
+  title: BiTaksi - Taxi Management API
+  description: Microservice-based taxi management system API
+  version: 1.0.0
+  contact:
+    name: BiTaksi Team
+
+servers:
+  - url: http://localhost:3000
+    description: API Gateway (Local)
+  - url: http://localhost:3001
+    description: Driver Service (Local)
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Check if the service is running
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /drivers:
+    post:
+      tags:
+        - Drivers
+      summary: Create a new driver
+      description: Register a new taxi driver
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDriverRequest"
+      responses:
+        "201":
+          description: Driver created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateDriverResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Duplicate plate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    get:
+      tags:
+        - Drivers
+      summary: List all drivers
+      description: Get paginated list of all registered drivers
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+          description: Page number (starts from 1)
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+          description: Number of items per page (max 100)
+      responses:
+        "200":
+          description: List of drivers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListDriversResponse"
+        "400":
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /drivers/{id}:
+    put:
+      tags:
+        - Drivers
+      summary: Update driver information
+      description: Update details of an existing driver
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: MongoDB driver ID (ObjectID)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDriverRequest"
+      responses:
+        "200":
+          description: Driver updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateDriverResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Driver not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /drivers/nearby:
+    get:
+      tags:
+        - Drivers
+      summary: Find nearby drivers
+      description: Find taxi drivers within a specified radius from a given location
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Latitude of the search location
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Longitude of the search location
+        - name: taxiType
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [sari, beyaz, turuncu]
+          description: Type of taxi to search for
+        - name: radius
+          in: query
+          schema:
+            type: number
+            format: float
+            default: 6.0
+          description: Search radius in kilometers
+      responses:
+        "200":
+          description: List of nearby drivers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NearbyDriversResponse"
+        "400":
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    CreateDriverRequest:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - plate
+        - taxiType
+        - carBrand
+        - carModel
+        - lat
+        - lon
+      properties:
+        firstName:
+          type: string
+          example: Ahmet
+        lastName:
+          type: string
+          example: Demir
+        plate:
+          type: string
+          example: 34ABC123
+        taxiType:
+          type: string
+          enum: [sari, beyaz, turuncu]
+          example: sari
+        carBrand:
+          type: string
+          example: Toyota
+        carModel:
+          type: string
+          example: Corolla
+        lat:
+          type: number
+          format: float
+          example: 41.0431
+        lon:
+          type: number
+          format: float
+          example: 29.0099
+
+    CreateDriverResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          description: MongoDB ObjectID
+          example: 507f1f77bcf86cd799439011
+
+    UpdateDriverRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        plate:
+          type: string
+        taxiType:
+          type: string
+          enum: [sari, beyaz, turuncu]
+        carBrand:
+          type: string
+        carModel:
+          type: string
+        lat:
+          type: number
+          format: float
+        lon:
+          type: number
+          format: float
+
+    UpdateDriverResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: driver updated successfully
+
+    DriverResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 507f1f77bcf86cd799439011
+        firstName:
+          type: string
+        lastName:
+          type: string
+        plate:
+          type: string
+        taxiType:
+          type: string
+        carBrand:
+          type: string
+        carModel:
+          type: string
+        lat:
+          type: number
+          format: float
+        lon:
+          type: number
+          format: float
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ListDriversResponse:
+      type: object
+      properties:
+        drivers:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverResponse"
+        total:
+          type: integer
+          example: 100
+        page:
+          type: integer
+          example: 1
+        pageSize:
+          type: integer
+          example: 20
+        totalPages:
+          type: integer
+          example: 5
+
+    NearbyDriverResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 507f1f77bcf86cd799439011
+        firstName:
+          type: string
+        lastName:
+          type: string
+        plate:
+          type: string
+        taxiType:
+          type: string
+        carBrand:
+          type: string
+        carModel:
+          type: string
+        distanceKm:
+          type: number
+          format: float
+          example: 1.3
+
+    NearbyDriversResponse:
+      type: object
+      properties:
+        drivers:
+          type: array
+          items:
+            $ref: "#/components/schemas/NearbyDriverResponse"
+        count:
+          type: integer
+          example: 5
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: invalid request
